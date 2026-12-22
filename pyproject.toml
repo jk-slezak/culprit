@@ -1,0 +1,27 @@
+[project]
+name = "culprit-workspace"
+version = "0.0.0"
+description = "Development workspace for culprit. Not published."
+requires-python = ">=3.15"
+# Listing the members here makes a plain `uv sync` install all of them.
+dependencies = ["culprit-agent", "culprit-api", "culprit-contracts"]
+
+[dependency-groups]
+dev = ["pytest>=9.2.0"]
+
+[tool.uv]
+package = false
+
+[tool.uv.workspace]
+members = ["agent", "backend", "contracts"]
+
+[tool.uv.sources]
+culprit-agent = { workspace = true }
+culprit-api = { workspace = true }
+culprit-contracts = { workspace = true }
+
+[tool.pytest]
+minversion = "9.2"
+strict = true
+testpaths = ["agent/tests", "backend/tests", "contracts/tests"]
+addopts = ["--import-mode=importlib"]
