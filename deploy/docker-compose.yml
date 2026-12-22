@@ -9,9 +9,8 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?copy deploy/.env.example to deploy/.env}
       TIMESCALEDB_TELEMETRY: "off"
     ports:
-      - "127.0.0.1:5432:5432" # reachable from this machine only
+      - "127.0.0.1:5432:5432"
     volumes:
-      # PostgreSQL 18 images keep data in a versioned subdirectory of this path.
       - db-data:/var/lib/postgresql
     mem_limit: 2g
     healthcheck:
