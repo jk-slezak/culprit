@@ -11,6 +11,8 @@ dev = ["mypy>=2.5.0", "pre-commit>=4.7.0", "pytest>=9.2.0", "ruff>=0.17.8"]
 
 [tool.uv]
 package = false
+# The only place that sets the uv version: local uv enforces it and CI installs it.
+required-version = "==0.14.0"
 
 [tool.uv.workspace]
 members = ["agent", "backend", "contracts"]
