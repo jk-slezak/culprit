@@ -7,7 +7,7 @@ requires-python = ">=3.15"
 dependencies = ["culprit-agent", "culprit-api", "culprit-contracts"]
 
 [dependency-groups]
-dev = ["pytest>=9.2.0"]
+dev = ["mypy>=2.5.0", "pytest>=9.2.0", "ruff>=0.17.8"]
 
 [tool.uv]
 package = false
@@ -25,3 +25,37 @@ minversion = "9.2"
 strict = true
 testpaths = ["agent/tests", "backend/tests", "contracts/tests"]
 addopts = ["--import-mode=importlib"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = [
+    "ASYNC", # blocking calls inside async code
+    "B",     # likely bugs
+    "C90",   # function complexity
+    "DTZ",   # datetimes without a time zone
+    "E",     # pycodestyle errors
+    "F",     # pyflakes
+    "I",     # import order
+    "N",     # naming
+    "PT",    # pytest style
+    "RUF",   # ruff's own rules
+    "S",     # security
+    "SIM",   # simplifications
+    "UP",    # modern syntax
+    "W",     # pycodestyle warnings
+]
+
+[tool.ruff.lint.per-file-ignores]
+"**/tests/**" = ["S101"] # pytest relies on assert
+
+[tool.ruff.lint.mccabe]
+max-complexity = 8
+
+[tool.mypy]
+strict = true
+python_version = "3.15"
+# Each package has its own tests/, so module names must include the directory.
+explicit_package_bases = true
+mypy_path = ["agent/src", "backend/src", "contracts/src"]
