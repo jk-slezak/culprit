@@ -1,0 +1,26 @@
+name: culprit
+
+services:
+  db:
+    image: timescale/timescaledb:2.32.3-pg18
+    environment:
+      POSTGRES_DB: culprit
+      POSTGRES_USER: culprit
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?copy deploy/.env.example to deploy/.env}
+      TIMESCALEDB_TELEMETRY: "off"
+    ports:
+      - "127.0.0.1:5432:5432" # reachable from this machine only
+    volumes:
+      # PostgreSQL 18 images keep data in a versioned subdirectory of this path.
+      - db-data:/var/lib/postgresql
+    mem_limit: 2g
+    healthcheck:
+      # Checks over TCP, because the temporary server used during init has no TCP listener.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "culprit", "-d", "culprit"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 30s
+
+volumes:
+  db-data:
