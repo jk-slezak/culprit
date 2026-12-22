@@ -1,0 +1,6 @@
+# Copy to %UserProfile%\.wslconfig, then run `wsl --shutdown` to apply.
+# Applies to every WSL 2 distribution on the machine.
+
+[wsl2]
+# The default is half of the host memory. 6 GB leaves more for Windows on a 16 GB laptop.
+memory=6GB
