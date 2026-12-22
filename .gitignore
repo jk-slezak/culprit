@@ -1,0 +1,38 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.venv-*/
+build/
+dist/
+*.egg-info/
+
+# Tool caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+.claude/settings.local.json
+
+# Local data (agent buffer, sensor logs)
+*.sqlite3
+*.sqlite3-*
+*.log
+
+# Node (dashboard)
+node_modules/
+
+# Private notes, kept out of the public repository
+docs/interview-notes.md
+
+# Editors and OS
+.idea/
+.vscode/
+Thumbs.db
+.DS_Store
