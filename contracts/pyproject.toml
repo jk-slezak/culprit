@@ -1,0 +1,11 @@
+[project]
+name = "culprit-contracts"
+version = "0.1.0"
+description = "Versioned data contract shared by the culprit agent and backend."
+license = "MIT"
+requires-python = ">=3.15"
+dependencies = []
+
+[build-system]
+requires = ["uv_build>=0.14.0,<0.15"]
+build-backend = "uv_build"
