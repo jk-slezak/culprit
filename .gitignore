@@ -28,8 +28,11 @@ htmlcov/
 # Node (dashboard)
 node_modules/
 
-# Private notes, kept out of the public repository
+# Private files, kept out of the public repository
+CLAUDE.md
+docs/PLAN.md
 docs/interview-notes.md
+docs/prompts.md
 
 # Editors and OS
 .idea/
