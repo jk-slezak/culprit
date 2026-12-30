@@ -24,6 +24,7 @@ Applications are part of the host. Their usage must not be added to the host usa
 
 - **Units** are part of the field name: `_pct`, `_bytes`, `_celsius`.
 - **Percentages** describe the whole device. A CPU value of 100% means that all cores are busy.
+- **Percentages must be at least 0 and below 101.** The usage of an application is a sum over its processes, so rounding and measurement noise can push it slightly above 100, for example to 100.3. The small margin keeps such a sample, while a clearly wrong value such as 9000 is rejected. The dashboard should show at most 100%.
 - **Times** are in UTC, in ISO 8601 format.
 - **`null` means "not measured".** Zero is a measured value. A sleeping graphics card has an engine usage of `0` and a temperature of `null`.
 - **Every field must be present.** An unmeasured value is sent as `null`, never left out, so a forgotten field is an error.
