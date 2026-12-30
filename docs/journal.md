@@ -2,6 +2,79 @@
 
 Newest entry first.
 
+## 2026-12-30: contract models
+
+**Done**
+- Finished the tests of the example batch and wrote a README that describes every field.
+- Pydantic models for `Period`, `HostSample`, `AppSample` and `Snapshot`.
+- Tests for the models. Each rule was broken on purpose to check that a test catches it, which exposed several tests that checked nothing.
+
+**Decisions**
+- Every field is required, and `null` means "not measured".
+- Graphics cards have separate fields for 3D, copy, video decode and video encode. The host also reports its total RAM.
+- Percentages must be below 101, because sums over processes can slightly exceed 100.
+- Numeric fields are strict, so text such as `"1.4"` is rejected.
+
+**Open**
+- Requiring every field conflicts with adding metrics later: old batches in the buffer won't have the new field. To be solved together with the handling of unknown fields.
+- `THM0` has not been compared with HWiNFO.
+- The permanent ID of a card that is not from NVIDIA, and the source of `display_name`.
+- ADRs for the metric sources, the shared package, the sample format and versioning.
+
+**Next**
+- `Capabilities`: decide what a user sees when a sensor is missing and when a read failed. The shape of the model follows from that.
+- Then `Batch` with `schema_version`, more examples and the ADRs.
+
+## 2026-12-29: first test of the example batch
+
+**Done**
+- Finished the test that compares the CPU usage of applications with the host, for every snapshot.
+- Planned the tests for time periods as three separate rules: order, overlap and sending time.
+
+**Decisions**
+- `dict[str, Any]` stays in the tests until the Pydantic model of the batch replaces it.
+
+## 2026-12-28: format of the batch
+
+**Done**
+- Designed the batch as an example JSON file, before writing any models.
+- Estimated the cost of sampling: about 13 ms of CPU time per snapshot, without grouping processes and sending data.
+
+**Decisions**
+- A batch contains snapshots: one period with the host and its applications. This replaces a single list of mixed samples.
+- The agent takes a snapshot every second and sends a batch about every 30 seconds.
+- The agent records on its own, and the analysis runs on demand for a stored time range. A live view is optional.
+- An application is identified by its executable name, not by a process ID. The remaining applications are summed under `<other>`.
+
+## 2026-12-27: all sources in one sample
+
+**Done**
+- A script that combines all sources into one sample of the machine.
+- [Findings about Windows sensors and counters](research/windows-sensors.md).
+
+**Decisions**
+- Total CPU usage is derived from the idle process, because the dedicated counter jumped between 0% and 7.5% on a quiet machine.
+
+## 2026-12-26: Windows counters and sensors
+
+**Done**
+- Probe scripts for GPU usage per application, process counters, NVML and thermal zones.
+
+**Decisions**
+- The format must support any number of graphics cards.
+- Process data comes from the `Process V2` counters: 6 ms per read instead of 240 ms with `psutil`. Application memory is the private working set.
+- NVML is read only while the NVIDIA card is in use, because reading it wakes a sleeping card.
+
+## 2026-12-23: plan for the data contract
+
+**Done**
+- Planned the data contract and wrote the first probe script, which uses `psutil`.
+
+**Decisions**
+- Check what the hardware exposes before designing the format.
+- One Pydantic package shared by the agent and the backend, with one field per metric.
+- A batch carries an integer `schema_version`, a UUIDv7 as `batch_id`, the `host_id` and the `capabilities` of the machine.
+
 ## 2026-12-22: project setup
 
 **Done**

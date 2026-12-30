@@ -2,7 +2,7 @@
 
 The format of the data that the agent sends to the backend.
 
-> **Status: draft.** The format is described by an [example](examples/windows-laptop.json) and its [tests](tests/test_example_batch.py). Pydantic models are not implemented yet.
+> **Status: draft.** Pydantic models validate [snapshots](src/culprit_contracts/snapshot.py). Models for the batch and `capabilities` are not implemented yet; the [example](examples/windows-laptop.json) shows the whole format.
 
 ## Structure
 
