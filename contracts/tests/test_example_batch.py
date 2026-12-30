@@ -1,19 +1,8 @@
-import json
 from datetime import datetime
 from itertools import pairwise
-from pathlib import Path
 from typing import Any
 
-import pytest
-
-EXAMPLE_PATH = Path(__file__).parents[1] / "examples" / "windows-laptop.json"
 ROUNDING_TOLERANCE_PCT = 0.05
-
-
-@pytest.fixture
-def batch() -> dict[str, Any]:
-    data: dict[str, Any] = json.loads(EXAMPLE_PATH.read_text(encoding="utf-8"))
-    return data
 
 
 def snapshot_periods(batch: dict[str, Any]) -> list[tuple[datetime, datetime]]:
