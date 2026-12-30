@@ -1,7 +1,8 @@
 from datetime import timedelta
+from typing import Any
 
 import pytest
-from culprit_contracts.snapshot import Period
+from culprit_contracts.snapshot import Period, Snapshot
 from pydantic import ValidationError
 
 
@@ -21,3 +22,49 @@ def test_time_is_converted_to_utc() -> None:
 def test_period_must_end_after_it_starts(end: str) -> None:
     with pytest.raises(ValidationError):
         Period.model_validate({"start": "2026-12-30T13:21:00Z", "end": end})
+
+
+def test_example_snapshots_are_valid(batch: dict[str, Any]) -> None:
+    for snapshot in batch["snapshots"]:
+        Snapshot.model_validate(snapshot)
+
+
+def test_missing_field_is_rejected(batch: dict[str, Any]) -> None:
+    del batch["snapshots"][0]["host"]["cpu_pct"]
+    with pytest.raises(ValidationError, match="cpu_pct"):
+        Snapshot.model_validate(batch["snapshots"][0])
+
+
+def test_null_is_kept_and_differs_from_zero(batch: dict[str, Any]) -> None:
+    snapshot = batch["snapshots"][0]
+    snapshot["host"]["cpu_pct"] = None
+    assert Snapshot.model_validate(snapshot).host.cpu_pct is None
+    snapshot["host"]["cpu_pct"] = 0
+    assert Snapshot.model_validate(snapshot).host.cpu_pct == 0
+
+
+@pytest.mark.parametrize("pct", [-1, 101, float("nan"), float("inf"), "1.4", True])
+def test_invalid_cpu_usage_is_rejected(batch: dict[str, Any], pct: object) -> None:
+    batch["snapshots"][0]["host"]["cpu_pct"] = pct
+    with pytest.raises(ValidationError, match="cpu_pct"):
+        Snapshot.model_validate(batch["snapshots"][0])
+
+
+@pytest.mark.parametrize("mem_usage", [-1, 0.1, float("nan"), float("inf"), "5"])
+def test_invalid_mem_amount_is_rejected(batch: dict[str, Any], mem_usage: object) -> None:
+    batch["snapshots"][0]["host"]["mem_bytes"] = mem_usage
+    with pytest.raises(ValidationError, match="mem_bytes"):
+        Snapshot.model_validate(batch["snapshots"][0])
+
+
+@pytest.mark.parametrize("temp", [-51, 150, "67"])
+def test_invalid_temperature_is_rejected(batch: dict[str, Any], temp: object) -> None:
+    batch["snapshots"][0]["host"]["cpu_temperature_celsius"] = temp
+    with pytest.raises(ValidationError, match="cpu_temperature_celsius"):
+        Snapshot.model_validate(batch["snapshots"][0])
+
+
+def test_invalid_tag_is_rejected(batch: dict[str, Any]) -> None:
+    batch["snapshots"][0]["apps"][0]["tags"] = ["test"]
+    with pytest.raises(ValidationError, match="tags"):
+        Snapshot.model_validate(batch["snapshots"][0])
