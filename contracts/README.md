@@ -1,0 +1,111 @@
+# culprit-contracts
+
+The format of the data that the agent sends to the backend.
+
+> **Status: draft.** The format is described by an [example](examples/windows-laptop.json) and its [tests](tests/test_example_batch.py). Pydantic models are not implemented yet.
+
+## Structure
+
+The agent measures the machine every second and sends a batch about every 30 seconds.
+
+```
+batch
+└── snapshots[]        one measurement period
+    ├── time           start and end of the period
+    ├── host           the whole machine
+    │   └── gpus[]     one entry per graphics card
+    └── apps[]         the most active applications, and <other>
+        └── gpus[]     one entry per card that the application uses
+```
+
+Applications are part of the host. Their usage must not be added to the host usage.
+
+## Rules
+
+- **Units** are part of the field name: `_pct`, `_bytes`, `_celsius`.
+- **Percentages** describe the whole device. A CPU value of 100% means that all cores are busy.
+- **Times** are in UTC, in ISO 8601 format.
+- **`null` means "not measured".** Zero is a measured value. A sleeping graphics card has an engine usage of `0` and a temperature of `null`.
+- **Every field must be present.** An unmeasured value is sent as `null`, never left out, so a forgotten field is an error.
+- **CPU usage** is an average over the period of the snapshot.
+- **Snapshots** must not overlap, but gaps are allowed, for example after the computer was asleep.
+- **Applications don't add up to the host.** Part of the CPU usage can't be assigned to a process, and the system and shared memory use RAM too. The agent does not hide this difference.
+
+## Fields
+
+### Batch
+
+| Field | Unit | Source | `null` when | Used for |
+|---|---|---|---|---|
+| `schema_version` | integer | constant in this package | never | reading batches from older agents |
+| `batch_id` | UUIDv7 | agent, created once per batch | never | ignoring a batch that was sent twice |
+| `host_id` | text | agent configuration | never | separating data from different machines |
+| `agent_version` | text | agent package | never | diagnosing problems |
+| `sent_at` | UTC time | system clock | never | measuring the delivery delay |
+| `capabilities` | object | agent | never | telling a missing sensor from a failed read |
+| `snapshots` | list | agent | never | all charts and the spike analysis |
+
+`batch_id` stays the same when a batch is sent again.
+
+### Snapshot
+
+| Field | Unit | Source | `null` when | Used for |
+|---|---|---|---|---|
+| `time.start`, `time.end` | UTC time | system clock | never | chart axis, selecting a time range |
+
+### Host
+
+| Field | Unit | Source | `null` when | Used for |
+|---|---|---|---|---|
+| `cpu_pct` | % of all cores | Windows counters, 100% minus idle time | the read failed | CPU chart, spike detection |
+| `mem_bytes` | bytes of RAM in use | `psutil` | the read failed | RAM chart, spike detection |
+| `mem_total_bytes` | bytes of RAM that Windows can use | `psutil` | the read failed | showing RAM usage as a percentage |
+| `cpu_temperature_celsius` | °C | Windows thermal zone | there is no zone, or the read failed | temperature chart, spike detection |
+| `gpus` | list | Windows counters | never, a machine without a card has an empty list | GPU charts |
+
+The thermal zone refreshes every 2 seconds, so values repeat. Its name does not say where the sensor is. See [Windows sensors](../docs/research/windows-sensors.md).
+
+### Application
+
+| Field | Unit | Source | `null` when | Used for |
+|---|---|---|---|---|
+| `app_key` | text | executable name | never | following one application over time |
+| `display_name` | text | not decided yet | never | labels in the dashboard |
+| `tags` | list | agent rules | never, may be empty | filters: `self` is culprit, `virtualization` is WSL and Docker |
+| `cpu_pct` | % of all cores | Windows counters | the read failed | ranking, explaining spikes |
+| `mem_bytes` | bytes of RAM | Windows counters, private working set | the read failed | ranking, explaining spikes |
+| `gpus` | list | Windows counters | never, empty if no card is used | ranking, explaining spikes |
+
+- One entry covers all processes of an application, so it has no process ID.
+- `app_key` is `<other>` for the sum of the measured applications that are not listed separately. A file name in Windows can't contain `<`, so it can't be confused with a real program.
+
+### Graphics card
+
+The same fields describe a card in `host` and in an application, except for the temperature, which only the host has.
+
+| Field | Unit | Source | `null` when | Used for |
+|---|---|---|---|---|
+| `gpu_id` | text | not decided yet | never | matching application usage to a card |
+| `mem_bytes` | bytes of dedicated memory | Windows counters | the read failed | GPU memory chart |
+| `engine_3d_pct` | % of the engine | Windows counters | the read failed | GPU chart, explaining spikes |
+| `engine_copy_pct` | % of the engine | Windows counters | the read failed | GPU chart, explaining spikes |
+| `engine_video_decode_pct` | % of the engine | Windows counters | the card has no such engine, or the read failed | explaining video playback and calls |
+| `engine_video_encode_pct` | % of the engine | Windows counters | the card has no such engine, or the read failed | explaining recording and screen sharing |
+| `temperature_celsius` | °C | NVML, NVIDIA only | the card is not in use, is not from NVIDIA, or the read failed | temperature chart, spike detection |
+
+Engines work in parallel, so their percentages must not be added together. The same engine can be added across applications.
+
+## Open questions
+
+- Which engine does video encoding use on an Intel card? It has no engine named `VideoEncode`, so the value is `null` for now.
+- What is a permanent `gpu_id` for a card that is not from NVIDIA?
+- Where does `display_name` come from?
+- Does `sent_at` change when a batch is sent again?
+- Does the backend reject, ignore or log unknown fields?
+- How large can a batch be?
+
+## Tests
+
+```
+uv run pytest contracts
+```
