@@ -25,14 +25,24 @@ class Period(BaseModel):
         return self
 
 
+class EngineUsage(BaseModel):
+    engine_index: Annotated[int, Field(ge=0, strict=True)]
+    kind: Annotated[str | None, Field(min_length=1)]
+    usage_pct: Percent
+
+
 class GpuUsage(BaseModel):
     gpu_id: str
     mem_dedicated_bytes: Bytes
     mem_shared_bytes: Bytes
-    engine_3d_pct: Percent
-    engine_copy_pct: Percent
-    engine_video_decode_pct: Percent
-    engine_video_encode_pct: Percent
+    engines: list[EngineUsage]
+
+    @model_validator(mode="after")
+    def check_engines_are_unique(self) -> Self:
+        indexes = [engine.engine_index for engine in self.engines]
+        if len(indexes) != len(set(indexes)):
+            raise ValueError("engine_index must be unique within a card")
+        return self
 
 
 class HostGpu(GpuUsage):
