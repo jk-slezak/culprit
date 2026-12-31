@@ -13,7 +13,7 @@ batch
 └── snapshots[]        one measurement period
     ├── time           start and end of the period
     ├── host           the whole machine
-    │   └── gpus[]     one entry per graphics card
+    │   └── gpus[]     one entry per graphics card, with its engines[]
     └── apps[]         the most active applications, and <other>
         └── gpus[]     one entry per card that the application uses
 ```
@@ -89,19 +89,30 @@ The same fields describe a card in `host` and in an application, except for the 
 | `gpu_id` | text | not decided yet | never | matching application usage to a card |
 | `mem_dedicated_bytes` | bytes of the card's own memory | Windows counters | the read failed | GPU memory chart |
 | `mem_shared_bytes` | bytes of RAM used by the card | Windows counters | the read failed | GPU memory chart, mainly for integrated cards |
-| `engine_3d_pct` | % of the engine | Windows counters | the read failed | GPU chart, explaining spikes |
-| `engine_copy_pct` | % of the engine | Windows counters | the read failed | GPU chart, explaining spikes |
-| `engine_video_decode_pct` | % of the engine | Windows counters | the card has no such engine, or the read failed | explaining video playback and calls |
-| `engine_video_encode_pct` | % of the engine | Windows counters | the card has no such engine, or the read failed | explaining recording and screen sharing |
+| `engines` | list | Windows counters | never | GPU charts, explaining spikes |
 | `temperature_celsius` | °C | NVML, NVIDIA only | the card is not in use, is not from NVIDIA, or the read failed | temperature chart, spike detection |
-
-Engines work in parallel, so their percentages must not be added together. The same engine can be added across applications.
 
 An integrated card has little or no memory of its own and uses RAM instead. `mem_shared_bytes` is part of the RAM, so it must not be added to the RAM usage of the host.
 
+### Graphics card engine
+
+A card has several engines that work in parallel, such as 3D, copy or video decode.
+
+| Field | Unit | Source | `null` when | Used for |
+|---|---|---|---|---|
+| `engine_index` | integer | Windows counters | never | matching application usage to an engine |
+| `kind` | text | Windows counters, set by the driver | Windows gives no name | chart labels |
+| `usage_pct` | % of the engine | Windows counters | the read failed | GPU charts, explaining spikes |
+
+- The host lists every engine of a card, also those with a usage of `0`. An engine that is not on the list does not exist.
+- An application lists only the engines that it uses.
+- When a read fails, the host still lists the known engines, with a `usage_pct` of `null`. An empty list would mean that the card has no engines.
+- `engine_index` is unique within a card. `kind` is not: a card can have several copy engines.
+- Usage must not be added across engines. Usage of one engine, with the same `gpu_id` and `engine_index`, can be added across applications.
+
 ## Open questions
 
-- Which engine does video encoding use on an Intel card? It has no engine named `VideoEncode`, so the value is `null` for now.
+- Which engine does video encoding use on an Intel card? It has no engine named `VideoEncode`, but it has several engines without a name.
 - What is a permanent `gpu_id` for a card that is not from NVIDIA?
 - Where does `display_name` come from?
 - Does `sent_at` change when a batch is sent again?

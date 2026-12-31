@@ -1,3 +1,4 @@
+from collections import Counter
 from datetime import datetime
 from itertools import pairwise
 from typing import Any
@@ -13,11 +14,32 @@ def snapshot_periods(batch: dict[str, Any]) -> list[tuple[datetime, datetime]]:
     ]
 
 
+def engine_usage(sample: dict[str, Any]) -> Counter[tuple[str, int]]:
+    return Counter(
+        {
+            (gpu["gpu_id"], engine["engine_index"]): engine["usage_pct"]
+            for gpu in sample["gpus"]
+            for engine in gpu["engines"]
+        }
+    )
+
+
 def test_app_usage_does_not_exceed_host_usage(batch: dict[str, Any]) -> None:
     for snapshot in batch["snapshots"]:
         assert snapshot["host"]["cpu_pct"] + ROUNDING_TOLERANCE_PCT >= sum(
             app["cpu_pct"] for app in snapshot["apps"]
         )
+
+
+def test_app_engine_usage_does_not_exceed_host_usage(batch: dict[str, Any]) -> None:
+    for snapshot in batch["snapshots"]:
+        host_usage = engine_usage(snapshot["host"])
+        apps_usage: Counter[tuple[str, int]] = Counter()
+        for app in snapshot["apps"]:
+            apps_usage.update(engine_usage(app))
+        assert apps_usage
+        for engine, usage_pct in apps_usage.items():
+            assert usage_pct <= host_usage[engine] + ROUNDING_TOLERANCE_PCT
 
 
 def test_every_snapshot_starts_before_it_ends(batch: dict[str, Any]) -> None:

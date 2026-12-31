@@ -5,14 +5,7 @@ import pytest
 from culprit_contracts.snapshot import Period, Snapshot
 from pydantic import ValidationError
 
-GPU_USAGE_FIELDS = [
-    "mem_dedicated_bytes",
-    "mem_shared_bytes",
-    "engine_3d_pct",
-    "engine_copy_pct",
-    "engine_video_decode_pct",
-    "engine_video_encode_pct",
-]
+GPU_MEMORY_FIELDS = ["mem_dedicated_bytes", "mem_shared_bytes"]
 
 
 def test_time_without_zone_is_rejected() -> None:
@@ -79,15 +72,45 @@ def test_invalid_tag_is_rejected(batch: dict[str, Any]) -> None:
         Snapshot.model_validate(batch["snapshots"][0])
 
 
-@pytest.mark.parametrize("field", GPU_USAGE_FIELDS)
+@pytest.mark.parametrize("field", [*GPU_MEMORY_FIELDS, "engines"])
 def test_missing_gpu_field_is_rejected(batch: dict[str, Any], field: str) -> None:
     del batch["snapshots"][0]["host"]["gpus"][0][field]
     with pytest.raises(ValidationError, match=field):
         Snapshot.model_validate(batch["snapshots"][0])
 
 
-@pytest.mark.parametrize("field", GPU_USAGE_FIELDS)
-def test_negative_gpu_usage_is_rejected(batch: dict[str, Any], field: str) -> None:
+@pytest.mark.parametrize("field", GPU_MEMORY_FIELDS)
+def test_negative_gpu_memory_is_rejected(batch: dict[str, Any], field: str) -> None:
     batch["snapshots"][0]["host"]["gpus"][0][field] = -1
     with pytest.raises(ValidationError, match=field):
+        Snapshot.model_validate(batch["snapshots"][0])
+
+
+@pytest.mark.parametrize("field", ["engine_index", "kind", "usage_pct"])
+def test_missing_engine_field_is_rejected(batch: dict[str, Any], field: str) -> None:
+    del batch["snapshots"][0]["host"]["gpus"][0]["engines"][0][field]
+    with pytest.raises(ValidationError, match=field):
+        Snapshot.model_validate(batch["snapshots"][0])
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [("engine_index", -1), ("engine_index", "0"), ("kind", ""), ("usage_pct", -1)],
+)
+def test_invalid_engine_is_rejected(batch: dict[str, Any], field: str, value: object) -> None:
+    batch["snapshots"][0]["host"]["gpus"][0]["engines"][0][field] = value
+    with pytest.raises(ValidationError, match=field):
+        Snapshot.model_validate(batch["snapshots"][0])
+
+
+def test_failed_engine_read_is_kept_as_null(batch: dict[str, Any]) -> None:
+    snapshot = batch["snapshots"][0]
+    snapshot["host"]["gpus"][0]["engines"][0]["usage_pct"] = None
+    assert Snapshot.model_validate(snapshot).host.gpus[0].engines[0].usage_pct is None
+
+
+def test_duplicate_engine_is_rejected(batch: dict[str, Any]) -> None:
+    engines = batch["snapshots"][0]["host"]["gpus"][0]["engines"]
+    engines.append(engines[0])
+    with pytest.raises(ValidationError, match="engine_index must be unique"):
         Snapshot.model_validate(batch["snapshots"][0])
