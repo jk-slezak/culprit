@@ -4,7 +4,7 @@
 
 Finds out which application caused a CPU, GPU or memory spike.
 
-> **Status: early development.** The project setup and the development database are in place. The agent, the API and the dashboard are not implemented yet.
+> **Status: early development.** The project setup, the development database and a study of the [Windows data sources](docs/research/windows-sensors.md) are in place. The [data contract](contracts/README.md) is in progress. The agent, the API and the dashboard are not implemented yet.
 
 ## Why
 
@@ -30,7 +30,7 @@ flowchart LR
     api --> dashboard["Dashboard (React)"]
 ```
 
-The agent runs natively on Windows, because a WSL2 virtual machine can't see Windows processes or sensors.
+The agent runs natively on Windows, because a WSL2 virtual machine can't see Windows processes or sensors. It is meant to record on its own, so the backend can be started later, when you want to analyze a recording.
 
 ## Repository layout
 
@@ -40,7 +40,9 @@ The agent runs natively on Windows, because a WSL2 virtual machine can't see Win
 | `agent/` | Agent that samples system load |
 | `backend/` | API, storage and spike detection |
 | `deploy/` | Docker Compose file for the development database |
+| `spikes/` | Throwaway scripts that check what Windows exposes |
 | `docs/adr/` | Architecture decision records |
+| `docs/research/` | Existing tools, and measurements of Windows sensors and counters |
 | `docs/journal.md` | Development journal |
 
 ## Development setup

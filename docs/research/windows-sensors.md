@@ -1,6 +1,6 @@
 # What Windows exposes about load and temperature
 
-- Measured: 2026-12-23 to 2026-12-27
+- Measured: 2026-12-23 to 2026-12-31
 - Machine: ThinkPad X1 Extreme Gen 4, Core i7-11850H (16 logical cores), Intel UHD Graphics and NVIDIA RTX 3050 Ti, Windows 11
 - Privileges: standard user, no administrator rights
 - Scripts: [`spikes/`](../../spikes/). `sample_machine.py` combines all sources.
@@ -48,6 +48,8 @@ Reading all counters every 2 seconds costs about 0.02% of the machine. The budge
 - The machine has two cards, and one process can use both at the same time. The data model must support any number of cards.
 - A card has several engines that work in parallel, such as 3D, copy, video decode and video encode. Their percentages must not be added up.
 - Decoding was visible in Chrome as `VideoDecode` and `VideoProcessing` on the Intel card. Encoding has not been observed yet, and the Intel card has no engine named `VideoEncode`.
+- Windows lists 14 engines for the NVIDIA card, 6 of them named `Copy`, and 13 for the Intel card. 7 of the Intel engines have no name. A fixed set of engine fields would hide their load, so the data contract uses a list of engines.
+- An integrated card has little or no dedicated memory and uses RAM, which Windows reports as shared memory.
 - `dwm.exe` composes the desktop on behalf of other applications. It used 36% of the Intel card while a game was running, so ranking by usage alone can point at the wrong application.
 - Windows also lists `Microsoft Basic Render Driver`, which renders on the CPU. It is not a real card and is filtered out.
 - The adapter ID (LUID) used by the counters is not permanent. NVML provides a permanent UUID for NVIDIA cards.
@@ -77,6 +79,7 @@ An NVML read took about 500 ms when the card was asleep and 5 ms when it was awa
 
 - How close is `THM0` to the CPU package temperature in HWiNFO?
 - Which engine does video encoding use on the Intel card?
+- Which engine and which process does Windows report for a dynamic camera background? It can load the integrated card while the NVIDIA card is almost idle.
 - Does keeping NVML initialized, without reading from it, keep the card awake?
 - What does the agent miss without administrator rights when it runs as a Windows service?
 - What is the overhead of the complete agent? Only the counter reads were measured here.

@@ -2,6 +2,27 @@
 
 Newest entry first.
 
+## 2026-12-31: every GPU engine in the contract
+
+**Done**
+- GPU memory is split into dedicated and shared, because an integrated card uses RAM.
+- The fixed engine fields are replaced by a list of engines, with their number, name and usage.
+- Each rule of the model was broken on a copy to check that a test catches it.
+
+**Decisions**
+- The case that started this project must be supported: a dynamic camera background loaded the integrated card while the NVIDIA card was almost idle.
+- The dashboard should show every engine, like Task Manager. This replaces the decision from 2026-12-30 about separate fields for 3D, copy, decode and encode.
+- The host lists all engines, and an application lists only those it uses. A failed read is `null`, not an empty list.
+- Pull requests should be much smaller, for example one per step instead of one per stage.
+
+**Open**
+- The camera case has not been measured yet: which engine and which process does Windows report?
+- The engine list makes batches larger, by an estimate from 13 MiB to about 25 MiB of JSON for 2 hours.
+- The database needs a table or a JSON column for engines (stage 4).
+
+**Next**
+- Merge the current state, then `Capabilities` on a new branch. Two flags seem enough: CPU temperature, and the temperature of each card.
+
 ## 2026-12-30: contract models
 
 **Done**
