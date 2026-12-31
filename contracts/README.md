@@ -87,7 +87,8 @@ The same fields describe a card in `host` and in an application, except for the 
 | Field | Unit | Source | `null` when | Used for |
 |---|---|---|---|---|
 | `gpu_id` | text | not decided yet | never | matching application usage to a card |
-| `mem_bytes` | bytes of dedicated memory | Windows counters | the read failed | GPU memory chart |
+| `mem_dedicated_bytes` | bytes of the card's own memory | Windows counters | the read failed | GPU memory chart |
+| `mem_shared_bytes` | bytes of RAM used by the card | Windows counters | the read failed | GPU memory chart, mainly for integrated cards |
 | `engine_3d_pct` | % of the engine | Windows counters | the read failed | GPU chart, explaining spikes |
 | `engine_copy_pct` | % of the engine | Windows counters | the read failed | GPU chart, explaining spikes |
 | `engine_video_decode_pct` | % of the engine | Windows counters | the card has no such engine, or the read failed | explaining video playback and calls |
@@ -95,6 +96,8 @@ The same fields describe a card in `host` and in an application, except for the 
 | `temperature_celsius` | °C | NVML, NVIDIA only | the card is not in use, is not from NVIDIA, or the read failed | temperature chart, spike detection |
 
 Engines work in parallel, so their percentages must not be added together. The same engine can be added across applications.
+
+An integrated card has little or no memory of its own and uses RAM instead. `mem_shared_bytes` is part of the RAM, so it must not be added to the RAM usage of the host.
 
 ## Open questions
 

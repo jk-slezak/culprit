@@ -5,6 +5,15 @@ import pytest
 from culprit_contracts.snapshot import Period, Snapshot
 from pydantic import ValidationError
 
+GPU_USAGE_FIELDS = [
+    "mem_dedicated_bytes",
+    "mem_shared_bytes",
+    "engine_3d_pct",
+    "engine_copy_pct",
+    "engine_video_decode_pct",
+    "engine_video_encode_pct",
+]
+
 
 def test_time_without_zone_is_rejected() -> None:
     with pytest.raises(ValidationError):
@@ -67,4 +76,18 @@ def test_invalid_temperature_is_rejected(batch: dict[str, Any], temp: object) ->
 def test_invalid_tag_is_rejected(batch: dict[str, Any]) -> None:
     batch["snapshots"][0]["apps"][0]["tags"] = ["test"]
     with pytest.raises(ValidationError, match="tags"):
+        Snapshot.model_validate(batch["snapshots"][0])
+
+
+@pytest.mark.parametrize("field", GPU_USAGE_FIELDS)
+def test_missing_gpu_field_is_rejected(batch: dict[str, Any], field: str) -> None:
+    del batch["snapshots"][0]["host"]["gpus"][0][field]
+    with pytest.raises(ValidationError, match=field):
+        Snapshot.model_validate(batch["snapshots"][0])
+
+
+@pytest.mark.parametrize("field", GPU_USAGE_FIELDS)
+def test_negative_gpu_usage_is_rejected(batch: dict[str, Any], field: str) -> None:
+    batch["snapshots"][0]["host"]["gpus"][0][field] = -1
+    with pytest.raises(ValidationError, match=field):
         Snapshot.model_validate(batch["snapshots"][0])

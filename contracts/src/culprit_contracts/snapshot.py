@@ -27,7 +27,8 @@ class Period(BaseModel):
 
 class GpuUsage(BaseModel):
     gpu_id: str
-    mem_bytes: Bytes
+    mem_dedicated_bytes: Bytes
+    mem_shared_bytes: Bytes
     engine_3d_pct: Percent
     engine_copy_pct: Percent
     engine_video_decode_pct: Percent
