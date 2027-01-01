@@ -4,7 +4,19 @@
     "host_id": "rig",
     "agent_version": "0.1",
     "sent_at": "2026-12-28T12:31:30Z",
-    "capabilities": {},
+    "capabilities": {
+        "cpu_temperature_celsius": true,
+        "gpus": [
+            {
+                "gpu_id": "intel-0",
+                "temperature_celsius": false
+            },
+            {
+                "gpu_id": "nvidia-0",
+                "temperature_celsius": true
+            }
+        ]
+    },
     "snapshots": [
         {
             "time": {
@@ -108,7 +120,7 @@
             },
             "host": {
                 "cpu_pct": 1.6,
-                "cpu_temperature_celsius": 66,
+                "cpu_temperature_celsius": null,
                 "mem_bytes": 7194070221,
                 "mem_total_bytes": 16857746637,
                 "gpus": [

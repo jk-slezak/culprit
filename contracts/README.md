@@ -2,7 +2,7 @@
 
 The format of the data that the agent sends to the backend.
 
-> **Status: draft.** Pydantic models validate [snapshots](src/culprit_contracts/snapshot.py). Models for the batch and `capabilities` are not implemented yet; the [example](examples/windows-laptop.json) shows the whole format.
+> **Status: draft.** Pydantic models validate [snapshots](src/culprit_contracts/snapshot.py) and [capabilities](src/culprit_contracts/capabilities.py). The model for the batch is not implemented yet; the [example](examples/windows-laptop.json) shows the whole format.
 
 ## Structure
 
@@ -10,6 +10,7 @@ The agent measures the machine every second and sends a batch about every 30 sec
 
 ```
 batch
+├── capabilities       what the agent can measure on this machine
 └── snapshots[]        one measurement period
     ├── time           start and end of the period
     ├── host           the whole machine
@@ -47,6 +48,30 @@ Applications are part of the host. Their usage must not be added to the host usa
 | `snapshots` | list | agent | never | all charts and the spike analysis |
 
 `batch_id` stays the same when a batch is sent again.
+
+### Capabilities
+
+Some metrics have no source on some machines. `capabilities` tells such a metric from one whose read failed:
+
+| Flag | Value in a snapshot | Meaning | Shown to the user |
+|---|---|---|---|
+| `false` | `null` | the agent has no source for this metric | not available on this computer |
+| `true` | `null` | there is no value for this period | a gap in the chart, "no measurement" |
+| `true` | a number | measured | the chart |
+| `false` | a number | a bug in the agent | |
+
+| Field | Unit | Source | `null` when | Used for |
+|---|---|---|---|---|
+| `cpu_temperature_celsius` | true or false | agent | never | hiding the CPU temperature chart |
+| `gpus` | list | agent | never, a machine without a card has an empty list | flags of each card |
+| `gpus[].gpu_id` | text | same as in the snapshots | never | matching the flags to a card |
+| `gpus[].temperature_celsius` | true or false | agent | never | hiding the temperature chart of a card |
+
+- `false` does not mean that the hardware has no sensor. An Intel card has the value `false` because the agent reads card temperatures only through NVML, which supports only NVIDIA.
+- A flag describes the source, not the current state. A sleeping NVIDIA card keeps `true`, although its temperature is `null`.
+- When the agent can't check whether a source exists, for example because NVML failed to start, it must not report `false` as if the source did not exist.
+- Every card in the snapshots must be described here, exactly once.
+- Only these metrics have a flag. For the other metrics, `null` always means that the read failed. Engines need no flag, because the host lists only those that exist.
 
 ### Snapshot
 
