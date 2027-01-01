@@ -2,6 +2,24 @@
 
 Newest entry first.
 
+## 2027-01-01: capabilities of the machine
+
+**Done**
+- `Capabilities` model: one flag for the CPU temperature, and one for the temperature of each card.
+- The example batch shows both kinds of `null`: a missing source and a failed read. Tests check that the flags match the snapshots.
+
+**Decisions**
+- `false` means that the agent has no source for the metric on this machine, not that the hardware has no sensor.
+- A flag describes the source, not the current state, so a sleeping card keeps `true`.
+- The user sees "not available on this computer" for a missing source, and a gap with "no measurement" for a failed read.
+
+**Open**
+- What does the agent report when it can't check whether a source exists, for example when NVML fails to start? It must not send `false` (stage 3).
+- What does the backend do with a batch that has the flag `false` and a measured value? Only the example is checked for now.
+
+**Next**
+- `Batch` on a new branch: `schema_version`, `batch_id`, size limits, unknown fields, and how old batches without a new field are read.
+
 ## 2026-12-31: every GPU engine in the contract
 
 **Done**
